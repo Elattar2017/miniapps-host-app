@@ -11,10 +11,11 @@ import {
 import {brand} from '../theme';
 
 interface LoginScreenProps {
+  pending: boolean;
   onLogin: (msisdn: string) => void;
 }
 
-export function LoginScreen({onLogin}: LoginScreenProps): React.JSX.Element {
+export function LoginScreen({onLogin, pending}: LoginScreenProps): React.JSX.Element {
   const [phone, setPhone] = useState('+971');
 
   const handleLogin = () => {
@@ -50,9 +51,9 @@ export function LoginScreen({onLogin}: LoginScreenProps): React.JSX.Element {
         <TouchableOpacity
           style={[styles.button, phone.length < 10 && styles.buttonDisabled]}
           onPress={handleLogin}
-          disabled={phone.length < 10}
+          disabled={pending || phone.length < 10}
           activeOpacity={0.8}>
-          <Text style={styles.buttonText}>Sign In</Text>
+          <Text style={styles.buttonText}>{pending ? 'Signing in…' : 'Sign In'}</Text>
         </TouchableOpacity>
 
         <Text style={styles.hint}>

@@ -64,8 +64,8 @@ export function SettingsScreen({
         ))}
       </View>
 
-      {/* Subscription Plan Section */}
-      <View style={styles.section}>
+      {/* Plan selection is a local demo feature. */}
+      {__DEV__ && <View style={styles.section}>
         <Text style={styles.sectionTitle}>Subscription Plan</Text>
         <Text style={styles.sectionHint}>
           Switch plans to see different modules in the SDK
@@ -93,7 +93,7 @@ export function SettingsScreen({
             )}
           </TouchableOpacity>
         ))}
-      </View>
+      </View>}
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>About</Text>
