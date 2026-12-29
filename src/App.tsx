@@ -1,28 +1,35 @@
+import {createHandoffHandler,type AllowHandoff} from './HandoffAdapter';
+import {createSignatureAdapter,type SignatureOperator} from './SignatureAdapter';
+import {createDocumentAdapter} from './DocumentAdapter';
+import {createMediaAdapter} from './MediaAdapter';
+import {useOfflineSignal} from './useOfflineSignal';
 import React, {useState, useEffect, useCallback, useRef} from 'react';
-import {StatusBar} from 'react-native';
+import {Platform, StatusBar, View, Text, ActivityIndicator, Button, Alert} from 'react-native';
 import {NavigationContainer, useNavigation} from '@react-navigation/native';
 import {
   createNativeStackNavigator,
   type NativeStackNavigationProp,
 } from '@react-navigation/native-stack';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
-import {SDKProvider, iconRegistry, SVGIconProvider, setLocale} from '@attar/enterprise-module-sdk';
+import {type DocumentResolver, type AttachmentHandler, type MapProvider, type ForegroundLocation, SDKProvider, iconRegistry, SVGIconProvider, setLocale} from '@attar/enterprise-module-sdk';
 
 // Register Material Design SVG icons (requires react-native-svg)
 iconRegistry.registerProvider(new SVGIconProvider());
 
 import {weConnectTokens, brand} from './theme';
-import {createMockJwt} from './helpers/mockJwt';
+import {openSession, operatorOrigin, type Session} from './helpers/session';
 
 
 import {LoginScreen} from './screens/LoginScreen';
+import {InboxScreen} from './screens/InboxScreen';
 import {HomeScreen} from './screens/HomeScreen';
 import {ModuleScreen} from './screens/ModuleScreen';
 import {AccountScreen} from './screens/AccountScreen';
 import {SettingsScreen} from './screens/SettingsScreen';
 
-// Production backend
-const SDK_BACKEND_URL = 'https://api.miniapps.work';
+// Development defaults to the isolated API on the simulator's host.
+const localHost = Platform.OS === 'android' ? '10.0.2.2' : '127.0.0.1';
+const debugOrigin = 'http://' + localHost + ':3001';
 
 type RootStackParamList = {
   Tabs: undefined;
@@ -33,6 +40,8 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator();
 
 function TabNavigator({
+  baseUrl,
+  jwt,
   msisdn,
   tier,
   locale,
@@ -40,6 +49,8 @@ function TabNavigator({
   onLocaleChange,
   onLogout,
 }: {
+  baseUrl: string;
+  jwt: string;
   msisdn: string;
   tier: string;
   locale: string;
@@ -68,6 +79,9 @@ function TabNavigator({
           tabBarLabel: 'Home',
         }}
       />
+      <Tab.Screen name="Inbox">
+        {() => <InboxScreen baseUrl={baseUrl} token={jwt} />}
+      </Tab.Screen>
       <Tab.Screen
         name="Account"
         options={{
@@ -97,6 +111,13 @@ function TabNavigator({
 }
 
 function AppNavigator({
+  allowHandoff, messaging, checkout, verifyIdentity, signatureOperator, resolveDocument, mapProvider, requestForegroundLocation, attachmentHandler,
+  diagnosticsEnabled,
+  baseUrl,
+  userId,
+  tenantId,
+  storageKey,
+  tokenFactoryEncryptionKey,
   msisdn,
   tier,
   locale,
@@ -105,6 +126,21 @@ function AppNavigator({
   onLocaleChange,
   onLogout,
 }: {
+  allowHandoff?: AllowHandoff;
+  messaging?: import('@attar/enterprise-module-sdk').MessagingService;
+  checkout?: import('@attar/enterprise-module-sdk').CheckoutProvider;
+  verifyIdentity?: import('@attar/enterprise-module-sdk').VerificationHandler;
+  signatureOperator?: SignatureOperator;
+  resolveDocument?: DocumentResolver;
+  mapProvider?: MapProvider;
+  requestForegroundLocation?: ForegroundLocation;
+  attachmentHandler?: AttachmentHandler;
+  diagnosticsEnabled?: boolean;
+  baseUrl: string;
+  userId: string;
+  tenantId: string;
+  storageKey?: string;
+  tokenFactoryEncryptionKey?: string;
   msisdn: string;
   tier: string;
   locale: string;
@@ -115,6 +151,11 @@ function AppNavigator({
 }): React.JSX.Element {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const isOffline = useOfflineSignal();
+  const handoff=React.useMemo(()=>allowHandoff?createHandoffHandler(allowHandoff):undefined,[allowHandoff]);
+  const signatureCapture=React.useMemo(()=>signatureOperator?createSignatureAdapter(signatureOperator):undefined,[signatureOperator]);
+  const documentViewer=React.useMemo(()=>resolveDocument?createDocumentAdapter(resolveDocument):undefined,[resolveDocument]);
+  const mediaPlayer=React.useMemo(()=>createMediaAdapter(baseUrl),[baseUrl]);
   const navigationRef = useRef(navigation);
   navigationRef.current = navigation;
 
@@ -130,13 +171,26 @@ function AppNavigator({
 
   return (
     <SDKProvider
+      handoff={handoff} messaging={messaging} checkout={checkout} verifyIdentity={verifyIdentity}
+      signatureCapture={signatureCapture}
+      documentViewer={documentViewer}
+      mediaPlayer={mediaPlayer}
+      mapProvider={mapProvider} requestForegroundLocation={requestForegroundLocation} attachmentHandler={attachmentHandler}
+      isOffline={isOffline}
       authToken={jwt}
-      tenantId="weconnect"
-      userId={`user-${msisdn}`}
-      apiBaseUrl={SDK_BACKEND_URL}
-      moduleRegistryUrl={SDK_BACKEND_URL}
+      tenantId={tenantId}
+      userId={userId}
+      apiBaseUrl={baseUrl}
+      moduleRegistryUrl={baseUrl}
+      storageNamespace={!__DEV__ && baseUrl !== operatorOrigin() ? baseUrl : undefined}
+      subscriberCatalog
+      diagnosticsEnabled={!__DEV__ && diagnosticsEnabled === true}
+      requireVerifiedModules={!__DEV__}
+      trustedTokenFactoryUrls={[baseUrl + '/token-factory/api/token/exchange']}
+      lazyModules
       locale={locale}
-      encryptionKey="sdk-module-key-1773535533"
+      encryptionKey={storageKey}
+      tokenFactoryEncryptionKey={tokenFactoryEncryptionKey}
       zones={{
         actions: {
           type: 'actions',
@@ -160,6 +214,8 @@ function AppNavigator({
         <Stack.Screen name="Tabs" options={{headerShown: false}}>
           {() => (
             <TabNavigator
+              baseUrl={baseUrl}
+              jwt={jwt}
               msisdn={msisdn}
               tier={tier}
               locale={locale}
@@ -181,72 +237,129 @@ function AppNavigator({
   );
 }
 
-export default function App(): React.JSX.Element {
-  const [auth, setAuth] = useState<{
-    msisdn: string;
-    jwt: string;
-  } | null>(null);
-  const [tier, setTier] = useState('WeGold1000');
+interface HostProps {
+  allowHandoff?: AllowHandoff;
+  messaging?: import('@attar/enterprise-module-sdk').MessagingService;
+  checkout?: import('@attar/enterprise-module-sdk').CheckoutProvider;
+  verifyIdentity?: import('@attar/enterprise-module-sdk').VerificationHandler;
+  signatureOperator?: SignatureOperator;
+  resolveDocument?: DocumentResolver;
+  mapProvider?: MapProvider;
+  requestForegroundLocation?: ForegroundLocation;
+  attachmentHandler?: AttachmentHandler;
+  diagnosticsEnabled?: boolean;
+  operatorApiOrigin?: string;
+  subscriberToken?: string;
+  storageKey?: string;
+  tokenFactoryEncryptionKey?: string;
+  onSignOut?: () => void;
+}
+
+export default function App(props: HostProps) {
+  const baseUrl = __DEV__ ? debugOrigin : operatorOrigin(props.operatorApiOrigin);
+  if (!baseUrl) return <Text>Invalid operator API configuration.</Text>;
+  return <OperatorSession key={baseUrl} {...props} baseUrl={baseUrl} />;
+}
+
+function OperatorSession({
+  baseUrl, subscriberToken, storageKey, tokenFactoryEncryptionKey, allowHandoff, messaging, checkout, verifyIdentity, signatureOperator, resolveDocument, mapProvider, requestForegroundLocation, attachmentHandler, diagnosticsEnabled, onSignOut,
+}: HostProps & {baseUrl: string}) {
+  const [auth, setAuth] = useState<Session | null>(null);
   const [locale, setAppLocale] = useState('en');
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [signedOut, setSignedOut] = useState(false);
+  const request = useRef<AbortController | null>(null);
 
-  // Modules come from the SDK backend — no seeding needed
+  const connect = useCallback(async (credentials: string | {serviceNumber: string; planId: string}) => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
+    setError('');
+    try {
+      const session = await openSession(baseUrl, credentials, controller.signal);
+      if (!controller.signal.aborted) setAuth(session);
+    } catch {
+      if (controller.signal.aborted) return;
+      const message = 'Could not verify your session. Check your connection and try again.';
+      setError(message);
+      if (__DEV__) Alert.alert('Sign-in failed', message);
+    } finally {
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }, [baseUrl]);
 
-  const handleLogin = useCallback(
-    (msisdn: string) => {
-      const jwt = createMockJwt({
-        sub: `user-${msisdn}`,
-        tenantId: 'weconnect',
-        roles: ['subscriber'],
-        msisdn,
-        plan: tier,
-      });
-      setAuth({msisdn, jwt});
-    },
-    [tier],
-  );
+  useEffect(() => {
+    setAuth(null);
+    setSignedOut(false);
+    setPending(false);
+    setError('');
+    if (!__DEV__ && subscriberToken && storageKey) connect(subscriberToken);
+    return () => request.current?.abort();
+  }, [subscriberToken, storageKey, connect, retry]);
 
   const handleLogout = useCallback(() => {
+    request.current?.abort();
     setAuth(null);
-  }, []);
+    setPending(false);
+    setSignedOut(true);
+    onSignOut?.();
+  }, [onSignOut]);
+
+  useEffect(() => {
+    if (!auth) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const checkExpiry = () => {
+      const remaining = auth.exp * 1000 - Date.now();
+      if (remaining <= 0) handleLogout();
+      else timer = setTimeout(checkExpiry, Math.min(remaining, 60_000));
+    };
+    checkExpiry();
+    return () => clearTimeout(timer);
+  }, [auth, handleLogout]);
 
   const handleLocaleChange = useCallback((newLocale: string) => {
     setAppLocale(newLocale);
     setLocale(newLocale);
   }, []);
 
-  const handleTierChange = useCallback(
-    (newTier: string) => {
-      setTier(newTier);
-      // Re-generate JWT with new plan
-      if (auth) {
-        const jwt = createMockJwt({
-          sub: `user-${auth.msisdn}`,
-          tenantId: 'weconnect',
-          roles: ['subscriber'],
-          msisdn: auth.msisdn,
-          plan: newTier,
-        });
-        setAuth({msisdn: auth.msisdn, jwt});
-      }
-    },
-    [auth],
-  );
-
+  const active = auth && (__DEV__ || (auth.jwt === subscriberToken && storageKey));
   return (
     <NavigationContainer>
       <StatusBar barStyle="light-content" backgroundColor={brand.purple} />
-      {auth ? (
+      {auth && active ? (
         <AppNavigator
-          msisdn={auth.msisdn}
-          tier={tier}
+          allowHandoff={allowHandoff} messaging={messaging} checkout={checkout} verifyIdentity={verifyIdentity}
+          signatureOperator={signatureOperator}
+          resolveDocument={resolveDocument}
+          mapProvider={mapProvider} requestForegroundLocation={requestForegroundLocation} attachmentHandler={attachmentHandler}
+          diagnosticsEnabled={diagnosticsEnabled}
+          baseUrl={baseUrl}
+          userId={auth.sub}
+          tenantId={auth.tenantId}
+          storageKey={storageKey}
+          tokenFactoryEncryptionKey={tokenFactoryEncryptionKey}
+          msisdn={auth.serviceNumber}
+          tier={auth.planId}
           locale={locale}
           jwt={auth.jwt}
-          onTierChange={handleTierChange}
+          onTierChange={planId => {
+            if (__DEV__) connect({serviceNumber: auth.serviceNumber, planId});
+          }}
           onLocaleChange={handleLocaleChange}
           onLogout={handleLogout}
         />
+      ) : __DEV__ ? (
+        <LoginScreen onLogin={serviceNumber => connect({serviceNumber, planId: 'WeGold1000'})} pending={pending} />
       ) : (
-        <LoginScreen onLogin={handleLogin} />
+        <View style={{flex: 1, padding: 24, justifyContent: 'center', alignItems: 'center'}}>
+          {pending ? <ActivityIndicator /> : (
+            <Text>{signedOut ? 'Signed out' : error || 'Sign in through your operator to continue.'}</Text>
+          )}
+          {error && !pending && !signedOut && <Button title="Try again" onPress={() => setRetry(n => n+1)} />}
+        </View>
       )}
     </NavigationContainer>
   );

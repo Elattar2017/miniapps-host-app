@@ -24,16 +24,16 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = WeConnectApp/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = WeConnectApp/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = WeConnectApp/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		39C6CFC3B395D280948187A6 /* MediaModule.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = MediaModule.mm; path = /Users/we/Desktop/Miniapps/sdk/native/ios/MediaModule.mm; sourceTree = "<absolute>"; };
+		39C6CFC3B395D280948187A6 /* MediaModule.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = MediaModule.mm; path = MediaModule.mm; sourceTree = "<group>"; };
 		3B4392A12AC88292D35C810B /* Pods-WeConnectApp.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WeConnectApp.debug.xcconfig"; path = "Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp.debug.xcconfig"; sourceTree = "<group>"; };
-		454D804A3FAC79660FBB649A /* MediaModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MediaModule.swift; path = /Users/we/Desktop/Miniapps/sdk/native/ios/MediaModule.swift; sourceTree = "<absolute>"; };
+		454D804A3FAC79660FBB649A /* MediaModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MediaModule.swift; path = MediaModule.swift; sourceTree = "<group>"; };
 		4E5B15D15FDE4D369799C53D /* WeConnectApp-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = "WeConnectApp-Bridging-Header.h"; sourceTree = "<group>"; };
 		5709B34CF0A7D63546082F79 /* Pods-WeConnectApp.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-WeConnectApp.release.xcconfig"; path = "Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-WeConnectApp.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-WeConnectApp.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = WeConnectApp/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = WeConnectApp/LaunchScreen.storyboard; sourceTree = "<group>"; };
-		86E08A802372DF8AC9A4A706 /* CameraViewManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CameraViewManager.swift; path = /Users/we/Desktop/Miniapps/sdk/native/ios/CameraViewManager.swift; sourceTree = "<absolute>"; };
-		C44DA4444B10666669CBF49B /* CameraViewManager.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = CameraViewManager.mm; path = /Users/we/Desktop/Miniapps/sdk/native/ios/CameraViewManager.mm; sourceTree = "<absolute>"; };
+		86E08A802372DF8AC9A4A706 /* CameraViewManager.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CameraViewManager.swift; path = CameraViewManager.swift; sourceTree = "<group>"; };
+		C44DA4444B10666669CBF49B /* CameraViewManager.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = CameraViewManager.mm; path = CameraViewManager.mm; sourceTree = "<group>"; };
 		E6701A7E711DCCF97EC49AA2 /* SDKInteropRegistration.mm */ = {isa = PBXFileReference; includeInIndex = 1; name = SDKInteropRegistration.mm; path = WeConnectApp/SDKInteropRegistration.mm; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -121,8 +121,8 @@
 				39C6CFC3B395D280948187A6 /* MediaModule.mm */,
 			);
 			name = SDKNativeModules;
-			path = /Users/we/Desktop/Miniapps/sdk/native/ios;
-			sourceTree = "<absolute>";
+			path = ../../sdk/native/ios;
+			sourceTree = SOURCE_ROOT;
 		};
 /* End PBXGroup section */
 
@@ -217,13 +217,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -260,13 +256,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-WeConnectApp/Pods-WeConnectApp-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
